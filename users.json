@@ -1,0 +1,23 @@
+{
+  "testing1": {
+    "username": "testing1",
+    "password": "$2b$10$au6JVpXm4uAz8nw4wEU9hevl2AnQFdL9uYmbRQNKTSufY2QNzcIlW",
+    "balance": 970,
+    "totalGames": 3,
+    "wins": 3
+  },
+  "testing2": {
+    "username": "testing2",
+    "password": "$2b$10$lb.doxozYuULcKj6csOPje6PBvR1Mlh0cndBagAOnRVKv1H/uEkLK",
+    "balance": 2030,
+    "totalGames": 10,
+    "wins": 10
+  },
+  "mobiletest": {
+    "username": "mobiletest",
+    "password": "$2b$10$beO6QGjljDVskFDTjH7wc.rxd6hsOrWMgPGpN//WurAUfb.w6CG8a",
+    "balance": 1000,
+    "totalGames": 0,
+    "wins": 0
+  }
+}

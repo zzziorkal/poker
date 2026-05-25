@@ -1,0 +1,14 @@
+{
+  "name": "poker-course-project",
+  "version": "1.0.0",
+  "description": "Сетевая игра Покер с регистрацией",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "express": "^4.18.2",
+    "socket.io": "^4.6.1"
+  }
+}
