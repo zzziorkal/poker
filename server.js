@@ -378,9 +378,142 @@ class PokerGame {
 
     evaluateHand(cards, communityCards) {
         const allCards = [...cards, ...communityCards];
-        const values = allCards.map(c => c.points);
-        const maxValue = Math.max(...values);
-        return maxValue + (values.filter(v => v === maxValue).length * 0.1);
+        
+        // Получаем все возможные комбинации по 5 карт из 7
+        const combinations = this.getAllCombinations(allCards, 5);
+        
+        let bestRank = -1;
+        let bestScore = -1;
+        
+        for (const combo of combinations) {
+            const { rank, score } = this.getHandRank(combo);
+            if (rank > bestRank || (rank === bestRank && score > bestScore)) {
+                bestRank = rank;
+                bestScore = score;
+            }
+        }
+        
+        // Возвращаем число, где старшие разряды = ранг комбинации, младшие = очки
+        return bestRank * 1000000 + bestScore;
+    }
+    
+    // Получение всех комбинаций C(n, k)
+    getAllCombinations(arr, k) {
+        const result = [];
+        const combine = (start, current) => {
+            if (current.length === k) {
+                result.push([...current]);
+                return;
+            }
+            for (let i = start; i < arr.length; i++) {
+                current.push(arr[i]);
+                combine(i + 1, current);
+                current.pop();
+            }
+        };
+        combine(0, []);
+        return result;
+    }
+    
+    // Определение ранга комбинации и очков для сравнения
+    getHandRank(cards) {
+        // Сортируем карты по рангу (по убыванию)
+        const sorted = [...cards].sort((a, b) => b.points - a.points);
+        const values = sorted.map(c => c.points);
+        const suits = sorted.map(c => c.suit);
+        
+        // Проверяем флеш (все карты одной масти)
+        const isFlush = suits.every(s => s === suits[0]);
+        
+        // Проверяем стрит (последовательность)
+        let isStraight = true;
+        for (let i = 0; i < values.length - 1; i++) {
+            if (values[i] - values[i + 1] !== 1) {
+                isStraight = false;
+                break;
+            }
+        }
+        // Особый случай: A,2,3,4,5
+        if (!isStraight && values[0] === 14 && values[1] === 5 && values[2] === 4 && values[3] === 3 && values[4] === 2) {
+            isStraight = true;
+            // Меняем порядок: 5,4,3,2,A -> A=14 становится 1 для правильного сравнения
+            values.unshift(values.pop());
+        }
+        
+        // Роял-флеш (10, J, Q, K, A одной масти)
+        if (isFlush && isStraight && values[0] === 14 && values[4] === 10) {
+            return { rank: 10, score: 0 }; // Роял-флеш
+        }
+        
+        // Стрит-флеш
+        if (isFlush && isStraight) {
+            return { rank: 9, score: values[0] };
+        }
+        
+        // Каре (4 одинаковые карты)
+        let rankCounts = {};
+        values.forEach(v => rankCounts[v] = (rankCounts[v] || 0) + 1);
+        const counts = Object.values(rankCounts);
+        const ranks = Object.keys(rankCounts).map(Number);
+        
+        if (counts.includes(4)) {
+            const fourRank = ranks.find(r => rankCounts[r] === 4);
+            const kicker = ranks.find(r => rankCounts[r] === 1);
+            return { rank: 8, score: fourRank * 100 + kicker };
+        }
+        
+        // Фулл-хаус (3 + 2)
+        if (counts.includes(3) && counts.includes(2)) {
+            const threeRank = ranks.find(r => rankCounts[r] === 3);
+            const pairRank = ranks.find(r => rankCounts[r] === 2);
+            return { rank: 7, score: threeRank * 100 + pairRank };
+        }
+        
+        // Флеш
+        if (isFlush) {
+            let score = 0;
+            for (let i = 0; i < values.length; i++) {
+                score = score * 100 + values[i];
+            }
+            return { rank: 6, score: score };
+        }
+        
+        // Стрит
+        if (isStraight) {
+            return { rank: 5, score: values[0] };
+        }
+        
+        // Сет (3 одинаковые)
+        if (counts.includes(3)) {
+            const threeRank = ranks.find(r => rankCounts[r] === 3);
+            const kickers = ranks.filter(r => rankCounts[r] !== 3).sort((a,b) => b - a);
+            let score = threeRank * 10000 + (kickers[0] || 0) * 100 + (kickers[1] || 0);
+            return { rank: 4, score: score };
+        }
+        
+        // Две пары
+        const pairs = ranks.filter(r => rankCounts[r] === 2).sort((a,b) => b - a);
+        if (pairs.length === 2) {
+            const kicker = ranks.find(r => rankCounts[r] === 1);
+            return { rank: 3, score: pairs[0] * 10000 + pairs[1] * 100 + (kicker || 0) };
+        }
+        
+        // Одна пара
+        if (pairs.length === 1) {
+            const kickers = ranks.filter(r => rankCounts[r] !== 2).sort((a,b) => b - a);
+            let score = pairs[0] * 1000000;
+            for (let i = 0; i < kickers.length; i++) {
+                score += kickers[i] * Math.pow(100, 2 - i);
+            }
+            return { rank: 2, score: score };
+        }
+        
+        // Старшая карта
+        let score = 0;
+        for (let i = 0; i < values.length; i++) {
+            score = score * 100 + values[i];
+        }
+        return { rank: 1, score: score };
     }
 
     endGame(winnerId) {
